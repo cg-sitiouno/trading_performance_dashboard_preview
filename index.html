@@ -1,0 +1,1889 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Trading Performance Dashboard</title>
+
+<style>
+:root {
+  --bg: #050505;
+  --card: #1f1f1f;
+  --card-border: #2f2f2f;
+  --text: #e8e8e8;
+  --muted: #a8a8a8;
+  --gold: #d4af37;
+  --gold-dark: #b8962e;
+  --green: #4caf50;
+  --red: #e53935;
+  --grid: #3a3a3a;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: "Segoe UI", Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  margin: 0;
+  padding: 24px;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+h1 {
+  color: var(--gold);
+  margin: 0;
+  font-size: 30px;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+}
+
+button {
+  background: var(--gold);
+  color: #000;
+  border: none;
+  padding: 9px 14px;
+  cursor: pointer;
+  border-radius: 6px;
+  font-weight: 700;
+}
+
+button:hover {
+  background: var(--gold-dark);
+}
+
+button.secondary {
+  background: #2b2b2b;
+  color: var(--text);
+  border: 1px solid var(--card-border);
+}
+
+button.secondary:hover {
+  background: #383838;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+  background: #111;
+  border: 1px solid var(--card-border);
+  border-radius: 10px;
+  padding: 14px;
+}
+
+.controls label {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.controls input {
+  background: #0b0b0b;
+  color: var(--text);
+  border: 1px solid var(--card-border);
+  border-radius: 6px;
+  padding: 8px;
+  width: 140px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  padding: 14px;
+  border-radius: 10px;
+  position: relative;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.22);
+}
+
+.card-label {
+  color: var(--muted);
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+
+.value {
+  font-size: 19px;
+  font-weight: 800;
+}
+
+.subvalue {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 3px;
+}
+
+.positive {
+  color: var(--green);
+}
+
+.negative {
+  color: var(--red);
+}
+
+.info {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 18px;
+  height: 18px;
+  border: 1px solid #555;
+  border-radius: 50%;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 17px;
+  text-align: center;
+  cursor: help;
+}
+
+.info:hover {
+  color: var(--gold);
+  border-color: var(--gold);
+}
+
+.info:hover::after {
+  content: attr(data-text);
+  position: absolute;
+  top: 24px;
+  right: 0;
+  background: #151515;
+  color: var(--text);
+  padding: 8px;
+  font-size: 11px;
+  line-height: 1.35;
+  border-radius: 6px;
+  width: 220px;
+  border: 1px solid var(--card-border);
+  z-index: 10;
+}
+
+.chart-card {
+  margin-top: 10px;
+  margin-bottom: 20px;
+}
+
+.chart-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.chart-title {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.chart-mode {
+  display: flex;
+  gap: 6px;
+}
+
+.chart-mode button {
+  padding: 5px 9px;
+  font-size: 12px;
+}
+
+canvas {
+  width: 100%;
+  height: 300px;
+  background: #111;
+  border-radius: 8px;
+  display: block;
+}
+
+.table-card {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+th,
+td {
+  padding: 9px 8px;
+  border-bottom: 1px solid #333;
+  white-space: nowrap;
+}
+
+th {
+  color: var(--gold);
+  cursor: pointer;
+  text-align: left;
+  font-weight: 700;
+}
+
+td {
+  color: var(--text);
+}
+
+tr:hover td {
+  background: rgba(212,175,55,0.05);
+}
+
+.modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.78);
+  justify-content: center;
+  align-items: center;
+  padding: 24px;
+  z-index: 999;
+}
+
+.modal-content {
+  background: #171717;
+  border: 1px solid var(--card-border);
+  width: min(760px, 100%);
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: 0 20px 80px rgba(0,0,0,0.6);
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.modal-header h2 {
+  margin: 0;
+  color: var(--gold);
+  font-size: 20px;
+}
+
+.modal-content p {
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 0;
+}
+
+textarea {
+  width: 100%;
+  height: 260px;
+  background: #0b0b0b;
+  color: var(--text);
+  border: 1px solid var(--card-border);
+  border-radius: 8px;
+  padding: 12px;
+  resize: vertical;
+  font-family: Consolas, monospace;
+  font-size: 12px;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.error {
+  color: var(--red);
+  font-size: 13px;
+  margin-top: 10px;
+  display: none;
+}
+
+.modal-tabs {
+  display: flex;
+  gap: 0;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--card-border);
+}
+
+.modal-tabs button {
+  background: transparent;
+  color: var(--muted);
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  padding: 10px 16px;
+  margin-bottom: -1px;
+  font-weight: 600;
+}
+
+.modal-tabs button:hover {
+  background: rgba(212,175,55,0.08);
+  color: var(--text);
+}
+
+.modal-tabs button.active {
+  color: var(--gold);
+  border-bottom-color: var(--gold);
+}
+
+.tab-panel {
+  display: none;
+}
+
+.tab-panel.active {
+  display: block;
+}
+
+.csv-required {
+  background: #0b0b0b;
+  border: 1px solid var(--card-border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-family: Consolas, monospace;
+  font-size: 12px;
+  color: var(--gold);
+  margin: 10px 0;
+  word-break: break-all;
+}
+
+.csv-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.csv-toolbar input[type="file"] {
+  display: none;
+}
+
+.csv-toolbar label.file-label {
+  cursor: pointer;
+  display: inline-block;
+}
+
+.empty-state {
+  color: var(--muted);
+  text-align: center;
+  padding: 28px;
+}
+
+@media print {
+  body {
+    background: white;
+    color: black;
+  }
+
+  .actions,
+  .controls,
+  .modal,
+  .chart-mode,
+  button {
+    display: none !important;
+  }
+
+  .card {
+    background: white;
+    color: black;
+    border: 1px solid #bbb;
+    box-shadow: none;
+  }
+
+  .card-label,
+  .subvalue,
+  .chart-title {
+    color: #333;
+  }
+
+  th {
+    color: #000;
+  }
+
+  td {
+    color: #000;
+  }
+
+  canvas {
+    background: white;
+  }
+}
+
+@media (max-width: 1100px) {
+  .grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 640px) {
+  body {
+    padding: 14px;
+  }
+
+  .grid {
+    grid-template-columns: 1fr;
+  }
+
+  .controls {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div class="header">
+  <h1>Trading Performance Dashboard</h1>
+
+  <div class="actions">
+    <button onclick="openModal()">Load Data</button>
+    <button onclick="window.print()">Export PDF</button>
+  </div>
+</div>
+
+<div class="controls">
+  <label for="initialBalance">Initial Balance ($)</label>
+  <input
+    id="initialBalance"
+    type="number"
+    value="50"
+    min="0"
+    step="0.01"
+    oninput="updateDashboard()"
+  />
+
+  <button class="secondary" onclick="clearData()">Clear Data</button>
+</div>
+
+<div class="grid">
+  <div class="card">
+    <div class="card-label">Total Trades</div>
+    <div id="totalTrades" class="value">0</div>
+  </div>
+
+  <div class="card">
+    <div class="card-label">Win Rate</div>
+    <div id="winRate" class="value">0.00%</div>
+  </div>
+
+  <div class="card">
+    <div class="card-label">Net Profit ($)</div>
+    <div id="netProfit" class="value">$0.00</div>
+  </div>
+
+  <div class="card">
+    <div class="card-label">Net Return (%)</div>
+    <span class="info" data-text="Net profit divided by the initial account balance."></span>
+    <div id="netReturn" class="value">0.00%</div>
+  </div>
+
+  <div class="card">
+    <div class="card-label">Profit Factor</div>
+    <span class="info" data-text="Gross profit divided by gross loss. A value above 1 means the strategy is profitable over the selected sample."></span>
+    <div id="profitFactor" class="value">0.00</div>
+  </div>
+</div>
+
+<div class="grid">
+  <div class="card">
+    <div class="card-label">Max Drawdown</div>
+    <span class="info" data-text="Largest peak-to-trough decline in the equity curve during the selected trades."></span>
+    <div id="maxDrawdown" class="value negative">$0.00</div>
+    <div id="maxDrawdownPercent" class="subvalue">0.00%</div>
+  </div>
+
+  <div class="card">
+    <div class="card-label">Expectancy</div>
+    <span class="info" data-text="Expected average profit or loss per trade. Formula: (Win Rate × Avg Win) - (Loss Rate × Avg Loss)."></span>
+    <div id="expectancy" class="value">$0.00</div>
+  </div>
+
+  <div class="card">
+    <div class="card-label">Avg Duration</div>
+    <span class="info" data-text="Average time each trade remained open. Uses only trades with a known duration. N/A when open/close time is missing or identical (e.g. some CSV exports)."></span>
+    <div id="avgDuration" class="value">—</div>
+  </div>
+
+  <div class="card">
+    <div class="card-label">Best Trade</div>
+    <div id="bestTrade" class="value positive">$0.00</div>
+  </div>
+
+  <div class="card">
+    <div class="card-label">Worst Trade</div>
+    <div id="worstTrade" class="value negative">$0.00</div>
+  </div>
+</div>
+
+<div class="grid">
+  <div class="card">
+    <div class="card-label">Asia Session PnL ($)</div>
+    <span class="info" data-text="Total PnL from trades opened before 08:00. Uses the timestamp timezone provided by the trade data/browser parsing."></span>
+    <div id="asiaSession" class="value">$0.00</div>
+  </div>
+
+  <div class="card">
+    <div class="card-label">London Session PnL ($)</div>
+    <span class="info" data-text="Total PnL from trades opened between 08:00 and 14:00. Uses the timestamp timezone provided by the trade data/browser parsing."></span>
+    <div id="londonSession" class="value">$0.00</div>
+  </div>
+
+  <div class="card">
+    <div class="card-label">NY Session PnL ($)</div>
+    <span class="info" data-text="Total PnL from trades opened after 14:00. Uses the timestamp timezone provided by the trade data/browser parsing."></span>
+    <div id="nySession" class="value">$0.00</div>
+  </div>
+
+  <div class="card">
+    <div class="card-label">Winning Trades</div>
+    <div id="winningTrades" class="value positive">0</div>
+  </div>
+
+  <div class="card">
+    <div class="card-label">Losing Trades</div>
+    <div id="losingTrades" class="value negative">0</div>
+  </div>
+</div>
+
+<div class="card chart-card">
+  <div class="chart-header">
+    <div>
+      <div class="chart-title">Equity Curve</div>
+      <div id="chartSubtitle" class="subvalue">Account equity after each closed trade</div>
+    </div>
+
+    <div class="chart-mode">
+      <button class="secondary" onclick="setChartMode('usd')">USD</button>
+      <button class="secondary" onclick="setChartMode('percent')">%</button>
+    </div>
+  </div>
+
+  <canvas id="equityCanvas" width="1100" height="320"></canvas>
+</div>
+
+<div class="card table-card">
+  <table>
+    <thead>
+      <tr>
+        <th onclick="sortTable('orderId')">ID</th>
+        <th onclick="sortTable('openTime')">Open Date (UTC)</th>
+        <th onclick="sortTable('closeTime')">Close Date (UTC)</th>
+        <th onclick="sortTable('symbol')">Symbol</th>
+        <th onclick="sortTable('side')">Side</th>
+        <th onclick="sortTable('quantity')">Qty</th>
+        <th onclick="sortTable('duration')">Duration</th>
+        <th onclick="sortTable('pnl')">PnL ($)</th>
+        <th onclick="sortTable('returnPercent')">Return (%)</th>
+      </tr>
+    </thead>
+    <tbody id="tradeTable">
+      <tr>
+        <td colspan="9" class="empty-state">Load trade data to generate the report.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="modal" id="dataModal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h2>Load Trade Data</h2>
+      <button class="secondary" onclick="closeModal()">Close</button>
+    </div>
+
+    <div class="modal-tabs" role="tablist">
+      <button type="button" id="tabJson" class="active" onclick="setDataTab('json')" role="tab" aria-selected="true">JSON</button>
+      <button type="button" id="tabCsv" onclick="setDataTab('csv')" role="tab" aria-selected="false">CSV</button>
+      <button type="button" id="tabTv" onclick="setDataTab('tv')" role="tab" aria-selected="false">TradingView</button>
+      <button type="button" id="tabMt" onclick="setDataTab('mt')" role="tab" aria-selected="false">MetaTrader</button>
+    </div>
+
+    <div id="panelJson" class="tab-panel active" role="tabpanel">
+      <p>
+        Paste your ThinkTrader JSON response. The dashboard accepts either the full object with
+        <strong>result</strong> or a plain array of trades.
+      </p>
+
+      <textarea id="jsonInput" placeholder='{"result":[{"orderId":123,"symbol":"SPX500","side":"SELL","quantity":10,"openTime":"2026-04-24T13:24:57","closeTime":"2026-04-24T13:30:51","pnl":19.05}]}'></textarea>
+
+      <div id="jsonError" class="error">Invalid JSON or unsupported format.</div>
+
+      <div class="modal-actions">
+        <button class="secondary" onclick="closeModal()">Cancel</button>
+        <button onclick="loadData()">Load Trades</button>
+      </div>
+    </div>
+
+    <div id="panelCsv" class="tab-panel" role="tabpanel">
+      <p>
+        First row must be the header row. Column names must match <strong>exactly</strong> (case-sensitive) after trimming spaces.
+        Only closed trades are used; if you include <code>state</code>, rows other than <code>CLOSED</code> are skipped.
+      </p>
+
+      <div class="card-label" style="margin-bottom:4px">Required columns</div>
+      <div id="csvRequiredList" class="csv-required"></div>
+      <p class="subvalue" style="margin-top:0">
+        Optional columns (same spelling): <code>openPrice</code>, <code>closePrice</code>, <code>state</code>, <code>changePercent</code>
+      </p>
+
+      <div class="csv-toolbar">
+        <label class="file-label">
+          <input type="file" id="csvFile" accept=".csv,text/csv" onchange="onCsvFileSelected(event)" />
+          <button type="button" class="secondary" onclick="document.getElementById('csvFile').click()">Choose CSV file</button>
+        </label>
+        <button type="button" class="secondary" onclick="downloadCsvTemplate()">Download header template</button>
+      </div>
+
+      <textarea id="csvInput" placeholder="orderId,openTime,closeTime,symbol,side,quantity,pnl&#10;1,2026-04-24T10:00:00,2026-04-24T11:00:00,SPX500,SELL,10,5.5"></textarea>
+
+      <div id="csvError" class="error"></div>
+
+      <div class="modal-actions">
+        <button class="secondary" onclick="closeModal()">Cancel</button>
+        <button onclick="loadCsvData()">Load CSV</button>
+      </div>
+    </div>
+
+    <div id="panelTv" class="tab-panel" role="tabpanel">
+      <p>
+        Primary file from <strong>TradingView</strong> (ThinkMarkets): <code>think-markets-order-history-filled-*.csv</code>.
+        The header row is detected automatically — same ThinkMarkets column names as in that export (case-sensitive).
+      </p>
+      <p class="subvalue" style="margin-top:0">
+        <strong>ThinkMarkets rows:</strong> only <code>Status</code> = <code>Filled</code> with numeric <code>Net PL</code> (or <code>Gross PL</code> if net is empty). SL/TP legs without P/L are skipped.
+        <code>Update Time</code> is used for both open and close time.
+        <strong>Alternatively</strong> you can paste the same <em>dashboard</em> CSV as in the CSV tab (<code>orderId</code>, <code>openTime</code>, …).
+      </p>
+      <div class="card-label" style="margin-bottom:4px">TradingView export columns</div>
+      <div id="tvTmList" class="csv-required" style="font-size:11px;line-height:1.35"></div>
+      <div class="card-label" style="margin:10px 0 4px">Or dashboard CSV columns</div>
+      <div id="tvDashList" class="csv-required" style="font-size:11px;line-height:1.35;color:var(--muted)"></div>
+
+      <div class="csv-toolbar">
+        <label class="file-label">
+          <input type="file" id="tvCsvFile" accept=".csv,text/csv" onchange="onTvCsvFileSelected(event)" />
+          <button type="button" class="secondary" onclick="document.getElementById('tvCsvFile').click()">Choose CSV file</button>
+        </label>
+        <button type="button" class="secondary" onclick="loadTradingViewCsv()">Load CSV</button>
+      </div>
+      <textarea id="tvCsvInput" placeholder="think-markets-order-history-filled-*.csv (TradingView) or dashboard CSV (orderId, openTime, …)"></textarea>
+      <div id="tvError" class="error"></div>
+      <div class="modal-actions">
+        <button class="secondary" onclick="closeModal()">Cancel</button>
+      </div>
+    </div>
+
+    <div id="panelMt" class="tab-panel" role="tabpanel">
+      <p>
+        <strong>HTML:</strong> export from MetaTrader (<em>Report → Save as → HTML</em>). We read the
+        <strong>Positions</strong> block (closed positions with P/L, commission, swap).
+        <strong>XLSX:</strong> same report saved as spreadsheet; layout must still include that Positions grid
+        (first sheet). Parsing uses <a href="https://sheetjs.com/" target="_blank" rel="noopener">SheetJS</a> loaded from a CDN on first use.
+      </p>
+      <p class="subvalue" style="margin-top:0">
+        PnL per row = <code>Profit + Commission + Swap</code> (account currency). Dates like <code>2025.01.16 17:42:17</code> are normalized to ISO for the chart.
+      </p>
+
+      <div class="card-label" style="margin-bottom:6px">MetaTrader HTML</div>
+      <div class="csv-toolbar">
+        <label class="file-label">
+          <input type="file" id="mtHtmlFile" accept=".html,.htm,text/html" onchange="onMtHtmlFileSelected(event)" />
+          <button type="button" class="secondary" onclick="document.getElementById('mtHtmlFile').click()">Choose .html</button>
+        </label>
+        <button type="button" class="secondary" onclick="loadMetaTraderHtml()">Load HTML</button>
+      </div>
+      <textarea id="mtHtmlInput" placeholder="Paste full Trade History HTML here, or pick a .html file above."></textarea>
+
+      <div class="card-label" style="margin:14px 0 6px">MetaTrader XLSX</div>
+      <div class="csv-toolbar">
+        <label class="file-label">
+          <input type="file" id="mtXlsxFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onchange="onMtXlsxFileSelected(event)" />
+          <button type="button" class="secondary" onclick="document.getElementById('mtXlsxFile').click()">Choose .xlsx</button>
+        </label>
+        <button type="button" class="secondary" onclick="loadMetaTraderXlsx()">Load XLSX</button>
+      </div>
+      <p id="mtXlsxHint" class="subvalue" style="margin-top:0">Select a file, then Load XLSX (requires network once for the parser).</p>
+
+      <div id="mtError" class="error"></div>
+
+      <div class="modal-actions">
+        <button class="secondary" onclick="closeModal()">Cancel</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const CSV_REQUIRED_HEADERS = [
+  "orderId",
+  "openTime",
+  "closeTime",
+  "symbol",
+  "side",
+  "quantity",
+  "pnl"
+];
+
+const THINKMARKETS_REQUIRED_HEADERS = [
+  "Symbol",
+  "Side",
+  "Type",
+  "Qty",
+  "Filled Qty",
+  "Limit Price",
+  "Stop Price",
+  "Avg Fill Price",
+  "Status",
+  "Update Time",
+  "Gross PL",
+  "Net PL",
+  "Commission",
+  "Swap",
+  "Dividend",
+  "Order ID"
+];
+
+let trades = [];
+let sortState = { key: "openTime", asc: true };
+let chartMode = "usd";
+
+function openModal() {
+  document.getElementById("dataModal").style.display = "flex";
+}
+
+function closeModal() {
+  document.getElementById("dataModal").style.display = "none";
+  document.getElementById("jsonError").style.display = "none";
+  const csvErr = document.getElementById("csvError");
+  csvErr.style.display = "none";
+  csvErr.textContent = "";
+  const mtErr = document.getElementById("mtError");
+  if (mtErr) {
+    mtErr.style.display = "none";
+    mtErr.textContent = "";
+  }
+  const tvErr = document.getElementById("tvError");
+  if (tvErr) {
+    tvErr.style.display = "none";
+    tvErr.textContent = "";
+  }
+}
+
+function setDataTab(which) {
+  const tabs = { json: "tabJson", csv: "tabCsv", tv: "tabTv", mt: "tabMt" };
+  const panels = { json: "panelJson", csv: "panelCsv", tv: "panelTv", mt: "panelMt" };
+  Object.keys(tabs).forEach(key => {
+    const on = key === which;
+    document.getElementById(panels[key]).classList.toggle("active", on);
+    document.getElementById(tabs[key]).classList.toggle("active", on);
+    document.getElementById(tabs[key]).setAttribute("aria-selected", on ? "true" : "false");
+  });
+}
+
+function showCsvError(message) {
+  const el = document.getElementById("csvError");
+  el.textContent = message;
+  el.style.display = "block";
+}
+
+function parseCsvLine(line) {
+  const cells = [];
+  let cur = "";
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (inQuotes) {
+      if (c === "\"") {
+        if (line[i + 1] === "\"") {
+          cur += "\"";
+          i++;
+        } else {
+          inQuotes = false;
+        }
+      } else {
+        cur += c;
+      }
+    } else if (c === "\"") {
+      inQuotes = true;
+    } else if (c === ",") {
+      cells.push(cur.trim());
+      cur = "";
+    } else {
+      cur += c;
+    }
+  }
+  cells.push(cur.trim());
+  return cells;
+}
+
+function parseCsvDocument(text) {
+  const normalized = String(text).replace(/^\uFEFF/, "").trim();
+  const rawLines = normalized.split(/\r?\n/).filter(l => l.length > 0);
+  if (!rawLines.length) {
+    throw new Error("CSV is empty.");
+  }
+  const headerCells = parseCsvLine(rawLines[0]);
+  const dataRows = rawLines.slice(1).map(parseCsvLine);
+  return { headerCells, dataRows };
+}
+
+function getCsvHeadersMeta(headerCells) {
+  const headers = headerCells.map(h => String(h).trim());
+  const seen = new Set();
+  const duplicates = [];
+  for (const h of headers) {
+    if (!h) {
+      continue;
+    }
+    if (seen.has(h)) {
+      duplicates.push(h);
+    }
+    seen.add(h);
+  }
+  return { headers, duplicateNames: [...new Set(duplicates)] };
+}
+
+function validateCsvHeaders(headerCells) {
+  const meta = getCsvHeadersMeta(headerCells);
+  const missing = CSV_REQUIRED_HEADERS.filter(req => !meta.headers.includes(req));
+  return { headers: meta.headers, missing, duplicateNames: meta.duplicateNames };
+}
+
+function detectTradingViewCsvKind(headers) {
+  if (THINKMARKETS_REQUIRED_HEADERS.every(req => headers.includes(req))) {
+    return "thinkmarkets";
+  }
+  if (CSV_REQUIRED_HEADERS.every(req => headers.includes(req))) {
+    return "dashboard";
+  }
+  return null;
+}
+
+function rowToTradeRowObject(rowCells, headers) {
+  const o = {};
+  headers.forEach((key, i) => {
+    if (!key) {
+      return;
+    }
+    o[key] = rowCells[i] !== undefined ? String(rowCells[i]).trim() : "";
+  });
+  return o;
+}
+
+function csvTextToRowObjects(text) {
+  const { headerCells, dataRows } = parseCsvDocument(text.trim());
+  const { headers, missing, duplicateNames } = validateCsvHeaders(headerCells);
+  if (duplicateNames.length) {
+    throw new Error(
+      "Duplicate column names (names must be unique): " + duplicateNames.join(", ")
+    );
+  }
+  if (missing.length) {
+    throw new Error(
+      "Missing required columns: " +
+        missing.join(", ") +
+        ". Expected every one of: " +
+        CSV_REQUIRED_HEADERS.join(", ") +
+        ". Found: " +
+        headers.filter(Boolean).join(", ")
+    );
+  }
+  const objects = dataRows
+    .filter(row => row.some(cell => String(cell).trim() !== ""))
+    .map(row => rowToTradeRowObject(row, headers));
+  return objects;
+}
+
+function applyObjectsAsTrades(objects) {
+  trades = objects
+    .filter(t => t && (!t.state || String(t.state).trim() === "CLOSED"))
+    .map(normalizeTrade)
+    .sort((a, b) => new Date(a.openTime) - new Date(b.openTime));
+  updateDashboard();
+}
+
+function loadCsvData() {
+  try {
+    document.getElementById("csvError").style.display = "none";
+    const text = document.getElementById("csvInput").value;
+    if (!text.trim()) {
+      throw new Error("Paste CSV text or pick a file first.");
+    }
+    const objects = csvTextToRowObjects(text);
+    if (!objects.length) {
+      throw new Error("No data rows after the header row.");
+    }
+    applyObjectsAsTrades(objects);
+    closeModal();
+  } catch (err) {
+    showCsvError(err.message || "Could not load CSV.");
+  }
+}
+
+function onCsvFileSelected(event) {
+  const file = event.target.files[0];
+  if (!file) {
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = () => {
+    document.getElementById("csvInput").value = String(reader.result || "");
+    event.target.value = "";
+  };
+  reader.onerror = () => {
+    showCsvError("Could not read the file.");
+    event.target.value = "";
+  };
+  reader.readAsText(file, "UTF-8");
+}
+
+function showTvError(message) {
+  const el = document.getElementById("tvError");
+  el.textContent = message;
+  el.style.display = "block";
+}
+
+function parseThinkMarketsNumber(raw) {
+  if (raw == null) {
+    return NaN;
+  }
+  const t = String(raw).trim();
+  if (t === "") {
+    return NaN;
+  }
+  const s = t.replace(/\u00a0/g, " ").replace(/\s/g, "").replace(",", ".");
+  const n = Number(s);
+  return Number.isFinite(n) ? n : NaN;
+}
+
+function thinkMarketsUpdateTimeToIso(s) {
+  const t = String(s).trim();
+  const m = t.match(/^(\d{4})-(\d{2})-(\d{2})\s+(\d{1,2}:\d{2}:\d{2})$/);
+  if (m) {
+    const pad = x => String(x).padStart(2, "0");
+    const parts = m[4].split(":");
+    return `${m[1]}-${m[2]}-${m[3]}T${pad(parts[0])}:${pad(parts[1])}:${pad(parts[2])}`;
+  }
+  const d = new Date(t);
+  if (!Number.isNaN(d.getTime())) {
+    return d.toISOString().slice(0, 19);
+  }
+  return t;
+}
+
+function thinkMarketsRowToTrade(row) {
+  const status = String(row.Status || "").trim().toLowerCase();
+  if (status !== "filled") {
+    return null;
+  }
+  let pnl = parseThinkMarketsNumber(row["Net PL"]);
+  if (!Number.isFinite(pnl)) {
+    pnl = parseThinkMarketsNumber(row["Gross PL"]);
+  }
+  if (!Number.isFinite(pnl)) {
+    return null;
+  }
+  const sideRaw = String(row.Side || "").trim().toLowerCase();
+  let side = null;
+  if (sideRaw.startsWith("buy")) {
+    side = "BUY";
+  } else if (sideRaw.startsWith("sell")) {
+    side = "SELL";
+  }
+  if (!side) {
+    return null;
+  }
+  const symbol = String(row.Symbol || "").trim();
+  const orderId = String(row["Order ID"] ?? "").trim();
+  if (!symbol || !orderId) {
+    return null;
+  }
+  const qty = parseThinkMarketsNumber(row["Filled Qty"]);
+  const quantity = Number.isFinite(qty) ? qty : parseThinkMarketsNumber(row.Qty);
+  if (!Number.isFinite(quantity) || quantity === 0) {
+    return null;
+  }
+  const px = parseThinkMarketsNumber(row["Avg Fill Price"]);
+  const price = Number.isFinite(px) ? px : 0;
+  const iso = thinkMarketsUpdateTimeToIso(row["Update Time"]);
+  return {
+    orderId,
+    openTime: iso,
+    closeTime: iso,
+    symbol,
+    side,
+    quantity,
+    openPrice: price,
+    closePrice: price,
+    pnl,
+    state: "CLOSED",
+    changePercent: 0
+  };
+}
+
+function loadTradingViewCsv() {
+  try {
+    document.getElementById("tvError").style.display = "none";
+    const text = document.getElementById("tvCsvInput").value;
+    if (!text.trim()) {
+      throw new Error("Paste CSV or choose a file first.");
+    }
+    const { headerCells, dataRows } = parseCsvDocument(text.trim());
+    const meta = getCsvHeadersMeta(headerCells);
+    if (meta.duplicateNames.length) {
+      throw new Error("Duplicate column names: " + meta.duplicateNames.join(", "));
+    }
+    const kind = detectTradingViewCsvKind(meta.headers);
+    let objects;
+    if (kind === "thinkmarkets") {
+      objects = dataRows
+        .filter(row => row.some(cell => String(cell).trim() !== ""))
+        .map(row => rowToTradeRowObject(row, meta.headers))
+        .map(thinkMarketsRowToTrade)
+        .filter(Boolean);
+      if (!objects.length) {
+        throw new Error(
+          "No qualifying ThinkMarkets rows (Status=Filled with numeric Net PL or Gross PL). SL/TP legs without P/L are skipped."
+        );
+      }
+    } else if (kind === "dashboard") {
+      objects = csvTextToRowObjects(text);
+    } else {
+      throw new Error(
+        "Unrecognized CSV. Expected (1) TradingView file think-markets-order-history-filled-*.csv with columns: " +
+          THINKMARKETS_REQUIRED_HEADERS.join(", ") +
+          " — or (2) dashboard format: " +
+          CSV_REQUIRED_HEADERS.join(", ") +
+          ". Found: " +
+          meta.headers.filter(Boolean).join(", ")
+      );
+    }
+    applyObjectsAsTrades(objects);
+    closeModal();
+  } catch (err) {
+    showTvError(err.message || "Could not load CSV.");
+  }
+}
+
+function onTvCsvFileSelected(event) {
+  const file = event.target.files[0];
+  if (!file) {
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = () => {
+    document.getElementById("tvCsvInput").value = String(reader.result || "");
+    event.target.value = "";
+  };
+  reader.onerror = () => {
+    showTvError("Could not read the file.");
+    event.target.value = "";
+  };
+  reader.readAsText(file, "UTF-8");
+}
+
+function downloadCsvTemplate() {
+  const optional = ["openPrice", "closePrice", "state", "changePercent"];
+  const line = [...CSV_REQUIRED_HEADERS, ...optional].join(",");
+  const blob = new Blob([line + "\n"], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "trade_headers_template.csv";
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+(function initCsvRequiredBanner() {
+  const el = document.getElementById("csvRequiredList");
+  if (el) {
+    el.textContent = CSV_REQUIRED_HEADERS.join(", ");
+  }
+  const tvTm = document.getElementById("tvTmList");
+  if (tvTm) {
+    tvTm.textContent = THINKMARKETS_REQUIRED_HEADERS.join(", ");
+  }
+  const tvDash = document.getElementById("tvDashList");
+  if (tvDash) {
+    tvDash.textContent = CSV_REQUIRED_HEADERS.join(", ") + " (+ optional openPrice, closePrice, state, changePercent)";
+  }
+})();
+
+let sheetJsPromise = null;
+let mtXlsxBuffer = null;
+
+function showMtError(message) {
+  const el = document.getElementById("mtError");
+  el.textContent = message;
+  el.style.display = "block";
+}
+
+function clearMtError() {
+  const el = document.getElementById("mtError");
+  el.style.display = "none";
+  el.textContent = "";
+}
+
+function parseMetaTraderNumber(raw) {
+  if (raw == null) {
+    return 0;
+  }
+  const s = String(raw)
+    .replace(/\u00a0/g, " ")
+    .replace(/\s+/g, "")
+    .replace(",", ".");
+  const n = Number(s);
+  return Number.isFinite(n) ? n : 0;
+}
+
+function metaTraderLocalDateToIso(s) {
+  const t = String(s).trim();
+  const m = t.match(/^(\d{4})\.(\d{2})\.(\d{2})\s+(\d{1,2}:\d{2}:\d{2})$/);
+  if (m) {
+    return `${m[1]}-${m[2]}-${m[3]}T${m[4]}`;
+  }
+  const d = new Date(t.replace(/^(\d{4})\.(\d{2})\.(\d{2})\s/, "$1-$2-$3T"));
+  if (!Number.isNaN(d.getTime())) {
+    return d.toISOString().slice(0, 19);
+  }
+  return t;
+}
+
+function mapMtPositionRow(tds) {
+  if (tds.length < 13) {
+    return null;
+  }
+  const openRaw = String(tds[0].textContent || "").trim();
+  const posId = String(tds[1].textContent || "").trim();
+  const symbol = String(tds[2].textContent || "").trim();
+  const typeRaw = String(tds[3].textContent || "").trim().toLowerCase();
+  if (!symbol || (typeRaw !== "buy" && typeRaw !== "sell")) {
+    return null;
+  }
+  const side = typeRaw === "buy" ? "BUY" : "SELL";
+  const vol = parseMetaTraderNumber(tds[4].textContent);
+  const openPx = parseMetaTraderNumber(tds[5].textContent);
+  const closeRaw = String(tds[8].textContent || "").trim();
+  const closePx = parseMetaTraderNumber(tds[9].textContent);
+  const comm = parseMetaTraderNumber(tds[10].textContent);
+  const swap = parseMetaTraderNumber(tds[11].textContent);
+  const profit = parseMetaTraderNumber(tds[12].textContent);
+  const pnl = comm + swap + profit;
+  if (!posId) {
+    return null;
+  }
+  return {
+    orderId: posId,
+    openTime: metaTraderLocalDateToIso(openRaw),
+    closeTime: metaTraderLocalDateToIso(closeRaw),
+    symbol,
+    side,
+    quantity: vol,
+    openPrice: openPx,
+    closePrice: closePx,
+    pnl,
+    state: "CLOSED",
+    changePercent: 0
+  };
+}
+
+function parseMetaTraderPositionsFromDom(root) {
+  if (!root || !root.querySelectorAll) {
+    throw new Error("Invalid HTML root.");
+  }
+  const trs = [...root.querySelectorAll("tr")];
+  let i = 0;
+  while (i < trs.length) {
+    const th = trs[i].querySelector("th");
+    const txt = (trs[i].textContent || "").trim();
+    if (th && /\bPositions\b/i.test(txt) && !/\bOrders\b/i.test(txt)) {
+      break;
+    }
+    i++;
+  }
+  if (i >= trs.length) {
+    throw new Error("No \"Positions\" section found. Use MetaTrader Trade History HTML export.");
+  }
+  i++;
+  while (i < trs.length) {
+    const tds = [...trs[i].querySelectorAll("td")];
+    if (tds.length >= 4) {
+      const h0 = tds[0].textContent.trim().toLowerCase();
+      const h1 = tds[1].textContent.trim().toLowerCase();
+      if (h0 === "time" && h1 === "position") {
+        i++;
+        break;
+      }
+    }
+    i++;
+  }
+  const objects = [];
+  for (; i < trs.length; i++) {
+    const tr = trs[i];
+    const th = tr.querySelector("th");
+    if (th && /\bOrders\b/i.test(tr.textContent || "")) {
+      break;
+    }
+    const tds = [...tr.querySelectorAll("td")].filter(td => !td.classList.contains("hidden"));
+    const trade = mapMtPositionRow(tds);
+    if (trade) {
+      objects.push(trade);
+    }
+  }
+  if (!objects.length) {
+    throw new Error("No position rows parsed from HTML.");
+  }
+  return objects;
+}
+
+function parseMetaTraderHtmlString(htmlText) {
+  const doc = new DOMParser().parseFromString(htmlText, "text/html");
+  const root = doc.querySelector("body table") || doc.querySelector("table");
+  if (!root) {
+    throw new Error("No table found in HTML.");
+  }
+  return parseMetaTraderPositionsFromDom(root);
+}
+
+function loadMetaTraderHtml() {
+  clearMtError();
+  try {
+    const text = document.getElementById("mtHtmlInput").value.trim();
+    if (!text) {
+      throw new Error("Paste HTML or choose a .html file.");
+    }
+    const objs = parseMetaTraderHtmlString(text);
+    applyObjectsAsTrades(objs);
+    closeModal();
+  } catch (e) {
+    showMtError(e.message || "Could not parse MetaTrader HTML.");
+  }
+}
+
+function onMtHtmlFileSelected(event) {
+  const file = event.target.files[0];
+  if (!file) {
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = () => {
+    document.getElementById("mtHtmlInput").value = String(reader.result || "");
+    event.target.value = "";
+  };
+  reader.onerror = () => showMtError("Could not read HTML file.");
+  reader.readAsText(file, "UTF-8");
+}
+
+function loadSheetJs() {
+  if (window.XLSX) {
+    return Promise.resolve();
+  }
+  if (sheetJsPromise) {
+    return sheetJsPromise;
+  }
+  sheetJsPromise = new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
+    s.async = true;
+    s.onload = () => resolve();
+    s.onerror = () => {
+      sheetJsPromise = null;
+      reject(new Error("Failed to load XLSX parser from CDN (network blocked?)."));
+    };
+    document.head.appendChild(s);
+  });
+  return sheetJsPromise;
+}
+
+function parseMetaTraderMatrixToTrades(matrix) {
+  const rows = matrix.map(row => [...(row || [])].map(c => String(c ?? "").trim()));
+  let headerIdx = -1;
+  for (let r = 0; r < rows.length; r++) {
+    const row = rows[r];
+    if (row[0].toLowerCase() === "time" && row[1].toLowerCase() === "position") {
+      let seenPos = false;
+      for (let b = Math.max(0, r - 30); b < r; b++) {
+        if (rows[b].join(" ").includes("Positions")) {
+          seenPos = true;
+          break;
+        }
+      }
+      if (seenPos) {
+        headerIdx = r;
+        break;
+      }
+    }
+  }
+  if (headerIdx < 0) {
+    throw new Error("Could not find Positions table in XLSX (need a \"Time\" / \"Position\" header under \"Positions\").");
+  }
+  const objects = [];
+  for (let r = headerIdx + 1; r < rows.length; r++) {
+    const row = [...rows[r]];
+    if (!row.some(c => c)) {
+      continue;
+    }
+    if (row[0].toLowerCase() === "open time" && row[1].toLowerCase() === "order") {
+      break;
+    }
+    const joined = row.join("\t");
+    if (/^\s*Orders\s*$/i.test(joined) || (/\bOrders\b/i.test(joined) && row.filter(Boolean).length <= 2)) {
+      break;
+    }
+    while (row.length < 13) {
+      row.push("");
+    }
+    const pseudo = row.slice(0, 13).map(cell => ({ textContent: cell }));
+    const trade = mapMtPositionRow(pseudo);
+    if (trade) {
+      objects.push(trade);
+    }
+  }
+  if (!objects.length) {
+    throw new Error("No positions parsed from XLSX (column layout may differ from HTML export).");
+  }
+  return objects;
+}
+
+async function parseMetaTraderXlsxArrayBuffer(buf) {
+  await loadSheetJs();
+  const wb = XLSX.read(buf, { type: "array" });
+  if (!wb.SheetNames.length) {
+    throw new Error("Workbook has no sheets.");
+  }
+  const sheet = wb.Sheets[wb.SheetNames[0]];
+  const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "", raw: false });
+  return parseMetaTraderMatrixToTrades(matrix);
+}
+
+function onMtXlsxFileSelected(event) {
+  const file = event.target.files[0];
+  mtXlsxBuffer = null;
+  const hint = document.getElementById("mtXlsxHint");
+  if (!file) {
+    hint.textContent = "Select a file, then Load XLSX (requires network once for the parser).";
+    return;
+  }
+  hint.textContent = `Selected: ${file.name} (${Math.round(file.size / 1024)} KB). Click Load XLSX.`;
+  const reader = new FileReader();
+  reader.onload = () => {
+    mtXlsxBuffer = reader.result;
+    event.target.value = "";
+  };
+  reader.onerror = () => showMtError("Could not read XLSX file.");
+  reader.readAsArrayBuffer(file);
+}
+
+async function loadMetaTraderXlsx() {
+  clearMtError();
+  try {
+    if (!mtXlsxBuffer) {
+      throw new Error("Choose an .xlsx file first.");
+    }
+    const objs = await parseMetaTraderXlsxArrayBuffer(mtXlsxBuffer);
+    applyObjectsAsTrades(objs);
+    mtXlsxBuffer = null;
+    document.getElementById("mtXlsxHint").textContent =
+      "Select a file, then Load XLSX (requires network once for the parser).";
+    closeModal();
+  } catch (e) {
+    showMtError(e.message || "Could not parse XLSX.");
+  }
+}
+
+function clearData() {
+  trades = [];
+  updateDashboard();
+}
+
+function loadData() {
+  const input = document.getElementById("jsonInput").value;
+
+  try {
+    applyParsedTrades(JSON.parse(input));
+    closeModal();
+  } catch (error) {
+    document.getElementById("jsonError").style.display = "block";
+  }
+}
+
+function normalizeTrade(t) {
+  const open = new Date(t.openTime);
+  const close = new Date(t.closeTime);
+  const openMs = open.getTime();
+  const closeMs = close.getTime();
+  let duration = null;
+  if (!Number.isNaN(openMs) && !Number.isNaN(closeMs) && closeMs > openMs) {
+    duration = (closeMs - openMs) / 60000;
+  }
+
+  return {
+    orderId: t.orderId,
+    symbol: t.symbol,
+    side: t.side,
+    quantity: Number(t.quantity || 0),
+    openTime: t.openTime,
+    closeTime: t.closeTime,
+    openPrice: Number(t.openPrice || 0),
+    closePrice: Number(t.closePrice || 0),
+    pnl: Number(t.pnl ?? t["Profit Loss"] ?? 0),
+    duration,
+    changePercent: Number(t.changePercent || 0)
+  };
+}
+
+function getInitialBalance() {
+  return Math.max(Number(document.getElementById("initialBalance").value || 0), 0.01);
+}
+
+function updateDashboard() {
+  const initialBalance = getInitialBalance();
+
+  if (!trades.length) {
+    resetDashboard();
+    drawEquity([]);
+    renderTable();
+    return;
+  }
+
+  let total = trades.length;
+  let wins = 0;
+  let losses = 0;
+  let grossProfit = 0;
+  let grossLoss = 0;
+  let net = 0;
+  let balance = initialBalance;
+  let peak = initialBalance;
+  let maxDrawdown = 0;
+  let totalDuration = 0;
+
+  const sessions = {
+    asia: 0,
+    london: 0,
+    ny: 0
+  };
+
+  const equity = [];
+
+  trades.forEach(trade => {
+    const pnl = trade.pnl;
+    net += pnl;
+    balance += pnl;
+    equity.push(balance);
+
+    if (balance > peak) {
+      peak = balance;
+    }
+
+    const drawdown = peak - balance;
+    if (drawdown > maxDrawdown) {
+      maxDrawdown = drawdown;
+    }
+
+    if (pnl > 0) {
+      wins++;
+      grossProfit += pnl;
+    } else if (pnl < 0) {
+      losses++;
+      grossLoss += Math.abs(pnl);
+    }
+
+    if (trade.duration != null && Number.isFinite(trade.duration)) {
+      totalDuration += trade.duration;
+    }
+
+    const hour = new Date(trade.openTime).getHours();
+
+    if (hour < 8) {
+      sessions.asia += pnl;
+    } else if (hour < 14) {
+      sessions.london += pnl;
+    } else {
+      sessions.ny += pnl;
+    }
+  });
+
+  const winRate = total ? (wins / total) * 100 : 0;
+  const lossRate = total ? (losses / total) * 100 : 0;
+  const avgWin = wins ? grossProfit / wins : 0;
+  const avgLoss = losses ? grossLoss / losses : 0;
+  const expectancy = ((winRate / 100) * avgWin) - ((lossRate / 100) * avgLoss);
+  const profitFactor = grossLoss === 0 ? Infinity : grossProfit / grossLoss;
+  const netReturn = (net / initialBalance) * 100;
+  const drawdownPercent = (maxDrawdown / initialBalance) * 100;
+  const durationKnownCount = trades.filter(
+    t => t.duration != null && Number.isFinite(t.duration)
+  ).length;
+  const avgDuration =
+    durationKnownCount > 0 ? totalDuration / durationKnownCount : null;
+
+  const pnlValues = trades.map(t => t.pnl);
+  const bestTrade = Math.max(...pnlValues);
+  const worstTrade = Math.min(...pnlValues);
+
+  setText("totalTrades", total);
+  setText("winRate", `${winRate.toFixed(2)}%`);
+  setMoney("netProfit", net);
+  setText("netReturn", `${netReturn.toFixed(2)}%`, netReturn);
+  setText("profitFactor", profitFactor === Infinity ? "∞" : profitFactor.toFixed(2));
+  setMoney("maxDrawdown", -maxDrawdown);
+  setText("maxDrawdownPercent", `${drawdownPercent.toFixed(2)}%`);
+  setMoney("expectancy", expectancy);
+  setText("avgDuration", avgDuration != null ? formatDuration(avgDuration) : "N/A");
+  setMoney("bestTrade", bestTrade);
+  setMoney("worstTrade", worstTrade);
+  setMoney("asiaSession", sessions.asia);
+  setMoney("londonSession", sessions.london);
+  setMoney("nySession", sessions.ny);
+  setText("winningTrades", wins);
+  setText("losingTrades", losses);
+
+  trades = trades.map(trade => ({
+    ...trade,
+    returnPercent: (trade.pnl / initialBalance) * 100
+  }));
+
+  renderTable();
+  drawEquity(equity);
+}
+
+function resetDashboard() {
+  setText("totalTrades", "0");
+  setText("winRate", "0.00%");
+  setMoney("netProfit", 0);
+  setText("netReturn", "0.00%");
+  setText("profitFactor", "0.00");
+  setMoney("maxDrawdown", 0);
+  setText("maxDrawdownPercent", "0.00%");
+  setMoney("expectancy", 0);
+  setText("avgDuration", "—");
+  setMoney("bestTrade", 0);
+  setMoney("worstTrade", 0);
+  setMoney("asiaSession", 0);
+  setMoney("londonSession", 0);
+  setMoney("nySession", 0);
+  setText("winningTrades", "0");
+  setText("losingTrades", "0");
+}
+
+function setText(id, value, signValue = null) {
+  const el = document.getElementById(id);
+  el.textContent = value;
+
+  if (signValue !== null) {
+    el.classList.remove("positive", "negative");
+    if (signValue > 0) el.classList.add("positive");
+    if (signValue < 0) el.classList.add("negative");
+  }
+}
+
+function setMoney(id, value) {
+  const el = document.getElementById(id);
+  const sign = value > 0 ? "+" : value < 0 ? "-" : "";
+  el.textContent = `${sign}$${Math.abs(value).toFixed(2)}`;
+
+  el.classList.remove("positive", "negative");
+  if (value > 0) el.classList.add("positive");
+  if (value < 0) el.classList.add("negative");
+}
+
+function formatDate(dateString) {
+  const date = new Date(dateString);
+  return date.toLocaleString("en-US", {
+    year: "numeric",
+    month: "short",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit"
+  });
+}
+
+function formatDuration(minutes) {
+  if (minutes == null || !Number.isFinite(minutes)) {
+    return "N/A";
+  }
+
+  if (minutes < 60) {
+    return `${minutes.toFixed(1)} min`;
+  }
+
+  const hours = Math.floor(minutes / 60);
+  const mins = Math.round(minutes % 60);
+
+  return `${hours}h ${mins}m`;
+}
+
+function renderTable() {
+  const tbody = document.getElementById("tradeTable");
+
+  if (!trades.length) {
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="9" class="empty-state">Load trade data to generate the report.</td>
+      </tr>
+    `;
+    return;
+  }
+
+  tbody.innerHTML = trades.map(trade => {
+    const pnlClass = trade.pnl >= 0 ? "positive" : "negative";
+    const returnClass = trade.returnPercent >= 0 ? "positive" : "negative";
+
+    return `
+      <tr>
+        <td>${trade.orderId}</td>
+        <td>${formatDate(trade.openTime)}</td>
+        <td>${formatDate(trade.closeTime)}</td>
+        <td>${trade.symbol}</td>
+        <td>${trade.side}</td>
+        <td>${trade.quantity}</td>
+        <td>${formatDuration(trade.duration)}</td>
+        <td class="${pnlClass}">${trade.pnl >= 0 ? "+" : "-"}$${Math.abs(trade.pnl).toFixed(2)}</td>
+        <td class="${returnClass}">${trade.returnPercent >= 0 ? "+" : ""}${trade.returnPercent.toFixed(2)}%</td>
+      </tr>
+    `;
+  }).join("");
+}
+
+function sortTable(key) {
+  if (sortState.key === key) {
+    sortState.asc = !sortState.asc;
+  } else {
+    sortState.key = key;
+    sortState.asc = true;
+  }
+
+  trades.sort((a, b) => {
+    let av = a[key];
+    let bv = b[key];
+
+    if (key === "openTime" || key === "closeTime") {
+      av = new Date(av).getTime();
+      bv = new Date(bv).getTime();
+    }
+
+    if (key === "duration") {
+      const na = sortState.asc ? Number.POSITIVE_INFINITY : Number.NEGATIVE_INFINITY;
+      av = av == null || !Number.isFinite(av) ? na : av;
+      bv = bv == null || !Number.isFinite(bv) ? na : bv;
+    }
+
+    if (typeof av === "string") {
+      av = av.toLowerCase();
+      bv = String(bv).toLowerCase();
+    }
+
+    if (av < bv) return sortState.asc ? -1 : 1;
+    if (av > bv) return sortState.asc ? 1 : -1;
+    return 0;
+  });
+
+  renderTable();
+  drawEquityFromCurrentOrder();
+}
+
+function setChartMode(mode) {
+  chartMode = mode;
+  drawEquityFromCurrentOrder();
+}
+
+function drawEquityFromCurrentOrder() {
+  const initialBalance = getInitialBalance();
+  let balance = initialBalance;
+
+  const equity = trades.map(trade => {
+    balance += trade.pnl;
+    return balance;
+  });
+
+  drawEquity(equity);
+}
+
+function drawEquity(data) {
+  const canvas = document.getElementById("equityCanvas");
+  const ctx = canvas.getContext("2d");
+
+  const width = canvas.width;
+  const height = canvas.height;
+  const padding = {
+    top: 24,
+    right: 24,
+    bottom: 44,
+    left: 72
+  };
+
+  ctx.clearRect(0, 0, width, height);
+
+  ctx.fillStyle = "#111";
+  ctx.fillRect(0, 0, width, height);
+
+  if (!data.length) {
+    ctx.fillStyle = "#777";
+    ctx.font = "14px Segoe UI";
+    ctx.fillText("Load data to display equity curve", padding.left, height / 2);
+    return;
+  }
+
+  const initialBalance = getInitialBalance();
+  const values = chartMode === "percent"
+    ? data.map(v => ((v - initialBalance) / initialBalance) * 100)
+    : data;
+
+  const label = chartMode === "percent" ? "Equity Return (%)" : "Equity ($)";
+  document.getElementById("chartSubtitle").textContent =
+    chartMode === "percent"
+      ? "Cumulative return after each closed trade"
+      : "Account equity after each closed trade";
+
+  let min = Math.min(...values);
+  let max = Math.max(...values);
+
+  if (min === max) {
+    min -= 1;
+    max += 1;
+  }
+
+  const range = max - min;
+
+  const plotLeft = padding.left;
+  const plotRight = width - padding.right;
+  const plotTop = padding.top;
+  const plotBottom = height - padding.bottom;
+  const plotWidth = plotRight - plotLeft;
+  const plotHeight = plotBottom - plotTop;
+
+  ctx.strokeStyle = "#3a3a3a";
+  ctx.lineWidth = 1;
+
+  ctx.beginPath();
+  ctx.moveTo(plotLeft, plotTop);
+  ctx.lineTo(plotLeft, plotBottom);
+  ctx.lineTo(plotRight, plotBottom);
+  ctx.stroke();
+
+  ctx.fillStyle = "#aaa";
+  ctx.font = "11px Segoe UI";
+
+  const ticks = 4;
+
+  for (let i = 0; i <= ticks; i++) {
+    const value = min + (range * i) / ticks;
+    const y = plotBottom - (i / ticks) * plotHeight;
+
+    ctx.strokeStyle = "#252525";
+    ctx.beginPath();
+    ctx.moveTo(plotLeft, y);
+    ctx.lineTo(plotRight, y);
+    ctx.stroke();
+
+    ctx.fillStyle = "#aaa";
+    const formatted = chartMode === "percent"
+      ? `${value.toFixed(1)}%`
+      : `$${value.toFixed(0)}`;
+
+    ctx.fillText(formatted, 12, y + 4);
+  }
+
+  const xTicks = Math.min(values.length, 6);
+
+  for (let i = 0; i < xTicks; i++) {
+    const index = Math.round((i * (values.length - 1)) / Math.max(xTicks - 1, 1));
+    const x = plotLeft + (index / Math.max(values.length - 1, 1)) * plotWidth;
+
+    ctx.fillStyle = "#aaa";
+    ctx.fillText(String(index + 1), x - 4, plotBottom + 22);
+  }
+
+  ctx.fillStyle = "#aaa";
+  ctx.fillText("Trade #", plotRight - 44, height - 10);
+
+  ctx.save();
+  ctx.translate(16, plotTop + 90);
+  ctx.rotate(-Math.PI / 2);
+  ctx.fillText(label, 0, 0);
+  ctx.restore();
+
+  ctx.strokeStyle = "#d4af37";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+
+  values.forEach((value, index) => {
+    const x = plotLeft + (index / Math.max(values.length - 1, 1)) * plotWidth;
+    const y = plotBottom - ((value - min) / range) * plotHeight;
+
+    if (index === 0) {
+      ctx.moveTo(x, y);
+    } else {
+      ctx.lineTo(x, y);
+    }
+  });
+
+  ctx.stroke();
+
+  values.forEach((value, index) => {
+    const x = plotLeft + (index / Math.max(values.length - 1, 1)) * plotWidth;
+    const y = plotBottom - ((value - min) / range) * plotHeight;
+
+    ctx.fillStyle = "#d4af37";
+    ctx.beginPath();
+    ctx.arc(x, y, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+  });
+}
+
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape") {
+    closeModal();
+  }
+});
+
+document.getElementById("dataModal").addEventListener("click", event => {
+  if (event.target.id === "dataModal") {
+    closeModal();
+  }
+});
+
+function applyParsedTrades(parsed) {
+  const data = Array.isArray(parsed) ? parsed : parsed.result;
+  if (!Array.isArray(data)) {
+    throw new Error("Unsupported format");
+  }
+  trades = data
+    .filter(t => t && t.state === "CLOSED")
+    .map(normalizeTrade)
+    .sort((a, b) => new Date(a.openTime) - new Date(b.openTime));
+  updateDashboard();
+}
+
+async function tryLoadBundledData() {
+  try {
+    const res = await fetch("data20-20-04.json", { cache: "no-store" });
+    if (!res.ok) return;
+    applyParsedTrades(await res.json());
+  } catch (_) {
+    /* offline, missing file, or blocked — keep empty state */
+  }
+}
+
+tryLoadBundledData();
+updateDashboard();
+</script>
+
+</body>
+</html>
